@@ -160,4 +160,9 @@
     <string name="detail_no_data">No data</string>
     <string name="detail_no_apps_linked">No apps linked</string>
     <string name="detail_not_found">Subscription not found.</string>
+
+    <!-- Widget Strings -->
+    <string name="widget_name">Worthour Widget</string>
+    <string name="widget_description">View your monthly subscription spending and upcoming payments.</string>
+    <string name="widget_no_upcoming">No upcoming payment</string>
 </resources>

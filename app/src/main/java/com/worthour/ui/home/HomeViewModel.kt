@@ -109,30 +109,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     ) { subValueItems, permWarning, apps, today ->
         val subs = subValueItems.map { it.subscription }
 
-        // 1. Monthly Equivalent Total calculation
-        // Exclude subs where free trial is ongoing (today is before freeTrialEndDate)
-        val activeForSpending = subs.filter { sub ->
-            val trialEnd = sub.freeTrialEndDate
-            trialEnd == null || !today.isBefore(trialEnd)
-        }
-
-        val totalSpendingDouble = activeForSpending.sumOf { sub ->
-            if (sub.cycle == PaymentCycle.YEARLY) {
-                sub.price.toDouble() / 12.0
-            } else {
-                sub.price.toDouble()
-            }
-        }
-        val totalSpending = round(totalSpendingDouble).toInt()
+        // 1. Monthly Equivalent Total calculation via SubscriptionCalculator
+        val totalSpending = com.worthour.data.SubscriptionCalculator.calculateMonthlyTotal(subs, today)
         val activeCount = subs.size
 
-        // 2. Upcoming Payment (today or future), sorted by nextPaymentDate ascending
-        val upcoming = subs.filter { !it.nextPaymentDate.isBefore(today) }
-            .minByOrNull { it.nextPaymentDate }
-            ?.let { sub ->
-                val days = ChronoUnit.DAYS.between(today, sub.nextPaymentDate)
-                UpcomingPaymentItem(sub, days)
-            }
+        // 2. Upcoming Payment (today or future) via SubscriptionCalculator
+        val upcoming = com.worthour.data.SubscriptionCalculator.findUpcomingPayment(subs, today)
 
         // 3. Subscription items sorted by nextPaymentDate
         val sortedHomeItems = subValueItems
