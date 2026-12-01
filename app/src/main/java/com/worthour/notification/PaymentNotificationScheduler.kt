@@ -31,10 +31,29 @@ object PaymentNotificationScheduler {
     }
 
     /**
+     * Checks if POST_NOTIFICATIONS permission is granted on Android 13+ (API 33+).
+     */
+    fun hasNotificationPermission(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    /**
      * Schedules a payment notification 3 days before payment at 9:00 AM.
      * Uses freeTrialEndDate as target date if present, else nextPaymentDate.
+     * Enqueues WorkManager work ONLY if notification permission is granted.
      */
     fun scheduleNotification(context: Context, subscription: SubscriptionEntity) {
+        if (!hasNotificationPermission(context)) {
+            return
+        }
+
         val targetDate = subscription.freeTrialEndDate ?: subscription.nextPaymentDate
         val targetDateStr = targetDate.toString()
         val today = LocalDate.now()
@@ -84,12 +103,8 @@ object PaymentNotificationScheduler {
      * Useful when the user returns to the app after granting notification permission in Settings.
      */
     fun rescheduleAllPendingNotifications(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val isGranted = ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!isGranted) return
+        if (!hasNotificationPermission(context)) {
+            return
         }
 
         CoroutineScope(Dispatchers.IO).launch {
@@ -118,6 +133,10 @@ object PaymentNotificationScheduler {
      * Triggers a notification 3 seconds later without modifying real schedules or DB sent states.
      */
     fun scheduleDebugTestNotification(context: Context, subscriptionId: Long) {
+        if (!hasNotificationPermission(context)) {
+            return
+        }
+
         val inputData = Data.Builder()
             .putLong(PaymentNotificationWorker.EXTRA_SUBSCRIPTION_ID, subscriptionId)
             .putBoolean(PaymentNotificationWorker.EXTRA_IS_DEBUG_TEST, true)

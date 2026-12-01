@@ -51,7 +51,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        PaymentNotificationScheduler.rescheduleAllPendingNotifications(applicationContext)
+        lifecycleScope.launch(Dispatchers.IO) {
+            com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(applicationContext)
+            PaymentNotificationScheduler.rescheduleAllPendingNotifications(applicationContext)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

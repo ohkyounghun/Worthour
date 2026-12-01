@@ -53,6 +53,24 @@ class SubscriptionRepository(private val subscriptionDao: SubscriptionDao) {
         subscriptionDao.updateSubscription(subscription)
     }
 
+    suspend fun updateSubscriptionDatesIfUnchanged(
+        id: Long,
+        expectedNextPaymentDate: java.time.LocalDate,
+        expectedFreeTrialEndDate: java.time.LocalDate?,
+        expectedCycle: PaymentCycle,
+        newNextPaymentDate: java.time.LocalDate,
+        newFreeTrialEndDate: java.time.LocalDate?
+    ): Int {
+        return subscriptionDao.updateSubscriptionDatesIfUnchanged(
+            id = id,
+            expectedNextPaymentDate = expectedNextPaymentDate,
+            expectedFreeTrialEndDate = expectedFreeTrialEndDate,
+            expectedCycle = expectedCycle,
+            newNextPaymentDate = newNextPaymentDate,
+            newFreeTrialEndDate = newFreeTrialEndDate
+        )
+    }
+
     suspend fun deleteSubscription(subscription: SubscriptionEntity) {
         subscriptionDao.deleteSubscription(subscription)
     }
