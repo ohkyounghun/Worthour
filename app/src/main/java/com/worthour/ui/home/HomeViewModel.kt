@@ -82,12 +82,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
         loadTodayTopApps()
 
+        viewModelScope.launch(Dispatchers.IO) {
+            com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
+        }
+
         // Periodic check for date change (midnight passing while app is open)
         viewModelScope.launch(Dispatchers.IO) {
             while (true) {
                 val now = LocalDate.now()
                 if (now != _currentDate.value) {
                     _currentDate.value = now
+                    com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
                 }
                 delay(60_000L)
             }
@@ -98,6 +103,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val now = LocalDate.now()
         if (now != _currentDate.value) {
             _currentDate.value = now
+            viewModelScope.launch(Dispatchers.IO) {
+                com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
+            }
         }
     }
 

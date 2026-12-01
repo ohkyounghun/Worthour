@@ -10,6 +10,13 @@ class UsageSyncWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        // Process payment date rollover first (runs even if usage stats or notification permission is disabled)
+        try {
+            com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(applicationContext)
+        } catch (e: Exception) {
+            // Do not fail worker if rollover encounters an issue
+        }
+
         val permissionChecker = UsagePermissionChecker(applicationContext)
         if (!permissionChecker.hasUsageStatsPermission()) {
             return Result.success()
