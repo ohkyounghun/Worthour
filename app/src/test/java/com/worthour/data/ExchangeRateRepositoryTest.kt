@@ -103,6 +103,7 @@ class ExchangeRateRepositoryTest {
         assertTrue(success)
         assertEquals(1343.4, repository.getSavedUsdToKrwRate()!!, 0.001)
         assertEquals("2026-11-24", repository.getSavedDate())
+        assertTrue(repository.hasFetchedRateToday())
     }
 
     @Test
@@ -111,11 +112,23 @@ class ExchangeRateRepositoryTest {
         val repository = ExchangeRateRepository(fakeSharedPreferences, service)
         repository.saveExchangeRate(1300.0, "2026-11-20")
 
-        val success = repository.fetchUsdToKrwRate()
+        val success = repository.fetchUsdToKrwRate(force = true)
 
         assertFalse(success)
         assertEquals(1300.0, repository.getSavedUsdToKrwRate()!!, 0.001)
         assertEquals("2026-11-20", repository.getSavedDate())
+    }
+
+    @Test
+    fun fetchUsdToKrwRate_alreadyFetchedToday_skipsFetchUnlessForced() = runBlocking {
+        val service = FakeFrankfurterService(exceptionToThrow = IllegalStateException("Should not be called"))
+        val repository = ExchangeRateRepository(fakeSharedPreferences, service)
+        repository.saveExchangeRate(1300.0, "2026-11-20")
+
+        // Without force=true, shouldn't call network and should return true immediately
+        val success = repository.fetchUsdToKrwRate(force = false)
+
+        assertTrue(success)
     }
 
     @Test(expected = CancellationException::class)
@@ -123,7 +136,7 @@ class ExchangeRateRepositoryTest {
         val service = FakeFrankfurterService(exceptionToThrow = CancellationException("Job cancelled"))
         val repository = ExchangeRateRepository(fakeSharedPreferences, service)
 
-        repository.fetchUsdToKrwRate()
+        repository.fetchUsdToKrwRate(force = true)
     }
 
     @Test

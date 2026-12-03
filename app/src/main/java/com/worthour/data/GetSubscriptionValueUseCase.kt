@@ -30,19 +30,18 @@ class GetSubscriptionValueUseCase(
         val startDate = today.minusDays(30)
         val recordedDaysCountFlow = usageRepository.getRecordedDaysCountFlow(startDate)
         val linkedAppsFlow = subscriptionRepository.getLinkedApps(subscription.id)
-
-        val usdToKrwRate = exchangeRateRepository?.getSavedUsdToKrwRate()
+        val usdToKrwRateFlow = exchangeRateRepository?.getSavedUsdToKrwRateFlow() ?: flowOf(null)
 
         return linkedAppsFlow.flatMapLatest { linkedApps ->
             val packageNames = linkedApps.map { it.packageName }
             val totalUsageFlow = usageRepository.getTotalUsageTimeForPackagesFlow(packageNames, startDate)
 
-            combine(totalUsageFlow, recordedDaysCountFlow) { totalUsageMillis, recordedDaysCount ->
+            combine(totalUsageFlow, recordedDaysCountFlow, usdToKrwRateFlow) { totalUsageMillis, recordedDaysCount, rate ->
                 ValueScoreCalculator.calculate(
                     subscription = subscription,
                     totalUsageTimeMillis = totalUsageMillis,
                     recordedDaysCount = recordedDaysCount,
-                    usdToKrwRate = usdToKrwRate
+                    usdToKrwRate = rate
                 )
             }
         }

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.worthour.data.AppDatabase
+import com.worthour.data.ExchangeRateRepository
 import com.worthour.data.GetSubscriptionValueUseCase
 import com.worthour.data.SubscriptionRepository
 import com.worthour.data.UsageRepository
@@ -43,9 +44,10 @@ class InsightsViewModel(application: Application) : AndroidViewModel(application
     init {
         val database = AppDatabase.getDatabase(application)
         val usageStatsReader = UsageStatsReader(application)
+        val exchangeRateRepo = ExchangeRateRepository(application)
         usageRepository = UsageRepository(database.usageRecordDao(), usageStatsReader)
         subscriptionRepository = SubscriptionRepository(database.subscriptionDao())
-        getSubscriptionValueUseCase = GetSubscriptionValueUseCase(subscriptionRepository, usageRepository)
+        getSubscriptionValueUseCase = GetSubscriptionValueUseCase(subscriptionRepository, usageRepository, exchangeRateRepo)
 
         viewModelScope.launch(Dispatchers.IO) {
             while (true) {

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.worthour.data.AppDatabase
+import com.worthour.data.ExchangeRateRepository
 import com.worthour.data.GetSubscriptionValueUseCase
 import com.worthour.data.SubscriptionRepository
 import com.worthour.data.UsageRepository
@@ -32,9 +33,10 @@ class SubscriptionDetailViewModel(application: Application) : AndroidViewModel(a
     init {
         val database = AppDatabase.getDatabase(application)
         val usageStatsReader = UsageStatsReader(application)
+        val exchangeRateRepo = ExchangeRateRepository(application)
         subscriptionRepository = SubscriptionRepository(database.subscriptionDao())
         usageRepository = UsageRepository(database.usageRecordDao(), usageStatsReader)
-        valueUseCase = GetSubscriptionValueUseCase(subscriptionRepository, usageRepository)
+        valueUseCase = GetSubscriptionValueUseCase(subscriptionRepository, usageRepository, exchangeRateRepo)
     }
 
     private val _subscriptionId = MutableStateFlow<Long?>(null)

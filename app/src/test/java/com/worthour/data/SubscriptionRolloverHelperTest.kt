@@ -27,7 +27,7 @@ class SubscriptionRolloverHelperTest {
     }
 
     @Test
-    fun `monthly payment 1 day past on 12-3 - rolls over by 30 days to 2027-01-01`() {
+    fun `monthly payment 1 day past on 12-3 - rolls over by 1 month to 2027-01-02`() {
         val today = LocalDate.of(2026, 12, 3)
         val pastDate = LocalDate.of(2026, 12, 2)
         val subscription = SubscriptionEntity(
@@ -43,11 +43,11 @@ class SubscriptionRolloverHelperTest {
         val result = SubscriptionRolloverHelper.rolloverIfNeeded(subscription, today)
 
         assertNotNull(result)
-        assertEquals(LocalDate.of(2027, 1, 1), result!!.nextPaymentDate)
+        assertEquals(LocalDate.of(2027, 1, 2), result!!.nextPaymentDate)
     }
 
     @Test
-    fun `monthly payment 90 days past - advances to first date on or after today and is idempotent`() {
+    fun `monthly payment 3 months past - advances to same day of current month and is idempotent`() {
         val today = LocalDate.of(2026, 12, 1)
         val pastDate = LocalDate.of(2026, 9, 1)
         val subscription = SubscriptionEntity(
@@ -63,7 +63,7 @@ class SubscriptionRolloverHelperTest {
         val result = SubscriptionRolloverHelper.rolloverIfNeeded(subscription, today)
 
         assertNotNull(result)
-        assertEquals(LocalDate.of(2026, 12, 30), result!!.nextPaymentDate)
+        assertEquals(LocalDate.of(2026, 12, 1), result!!.nextPaymentDate)
 
         val secondRunResult = SubscriptionRolloverHelper.rolloverIfNeeded(result, today)
         assertNull(secondRunResult)
