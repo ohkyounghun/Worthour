@@ -170,25 +170,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val isToggleEnabled = (rate != null)
         val activeCurrency = if (isToggleEnabled) selectedCurrency else Currency.KRW
 
-        val spendingText = if (isToggleEnabled && rate != null && activeCurrency == Currency.USD) {
-            val activeForSpending = subs.filter { sub ->
-                val trialEnd = sub.freeTrialEndDate
-                trialEnd == null || !today.isBefore(trialEnd)
-            }
-            val usdTotal = activeForSpending.sumOf { sub ->
-                CurrencyConverter.toMonthlyPrice(
-                    price = sub.price,
-                    fromCurrency = sub.currency,
-                    targetCurrency = Currency.USD,
-                    cycle = sub.cycle,
-                    usdToKrwRate = rate
-                ) ?: 0.0
-            }
-            String.format(java.util.Locale.US, "$%.2f", usdTotal)
-        } else {
-            val krwTotal = SubscriptionCalculator.calculateMonthlyTotal(subs, today, rate)
-            String.format(java.util.Locale.US, "₩%,d", krwTotal)
-        }
+        val spendingText = SubscriptionCalculator.calculateMonthlyTotalText(
+            subscriptions = subs,
+            today = today,
+            usdToKrwRate = rate,
+            targetCurrency = activeCurrency
+        )
 
         val activeCount = subs.size
 
