@@ -8,6 +8,11 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
+data class ExchangeRateInfo(
+    val rate: Double,
+    val date: String
+)
+
 class ExchangeRateRepository(
     private val sharedPreferences: SharedPreferences,
     private val frankfurterService: FrankfurterService = RetrofitClient.frankfurterService
@@ -52,6 +57,26 @@ class ExchangeRateRepository(
 
     fun getSavedDate(): String? {
         return sharedPreferences.getString(KEY_DATE, null)
+    }
+
+    fun getSavedExchangeRateInfo(): ExchangeRateInfo? {
+        val rate = getSavedUsdToKrwRate() ?: return null
+        val date = getSavedDate() ?: return null
+        return ExchangeRateInfo(rate, date)
+    }
+
+    fun getSavedExchangeRateInfoFlow(): Flow<ExchangeRateInfo?> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_RATE || key == KEY_DATE || key == null) {
+                trySend(getSavedExchangeRateInfo())
+            }
+        }
+        sharedPreferences.registerOnSharedPreferenceChangeListener(listener)
+        trySend(getSavedExchangeRateInfo())
+
+        awaitClose {
+            sharedPreferences.unregisterOnSharedPreferenceChangeListener(listener)
+        }
     }
 
     fun saveExchangeRate(rate: Double, date: String) {

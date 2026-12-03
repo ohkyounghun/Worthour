@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -91,7 +92,6 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val syncStatus by viewModel.syncStatus.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -108,9 +108,8 @@ fun HomeScreen(
 
     HomeScreenContent(
         uiState = uiState,
-        syncStatus = syncStatus,
-        onRunManualSync = { viewModel.runManualSync() },
         onToggleCurrency = { viewModel.onToggleDisplayCurrency(it) },
+        onRefreshExchangeRate = { viewModel.refreshExchangeRate() },
         onNavigateToAdd = onNavigateToAdd,
         onNavigateToDetail = onNavigateToDetail,
         onNavigateToInsights = onNavigateToInsights,
@@ -125,9 +124,8 @@ fun HomeScreen(
 @Composable
 fun HomeScreenContent(
     uiState: HomeUiState,
-    syncStatus: String?,
-    onRunManualSync: () -> Unit,
     onToggleCurrency: (Currency) -> Unit,
+    onRefreshExchangeRate: () -> Unit,
     onNavigateToAdd: () -> Unit,
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToInsights: () -> Unit,
@@ -193,6 +191,38 @@ fun HomeScreenContent(
                 )
             }
 
+            // 1.5. Exchange Rate Info Row (below Monthly Spending Card)
+            if (uiState.exchangeRateInfoText != null) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = uiState.exchangeRateInfoText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        IconButton(
+                            onClick = onRefreshExchangeRate,
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Refresh Exchange Rate",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
             // 2. Upcoming Payment Banner Card
             uiState.upcomingPayment?.let { upcoming ->
                 item {
@@ -207,34 +237,6 @@ fun HomeScreenContent(
             if (uiState.permissionWarning) {
                 item {
                     PermissionWarningBanner(onNavigateToPermission = onNavigateToPermission)
-                }
-            }
-
-            // 3.5. Manual Sync Test Button
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = WorthourSurface)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        androidx.compose.material3.Button(onClick = onRunManualSync) {
-                            Text(stringResource(id = R.string.home_test_sync_now_button))
-                        }
-                        if (syncStatus != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = syncStatus,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = WorthourPrimary
-                            )
-                        }
-                    }
                 }
             }
 
@@ -870,14 +872,14 @@ fun HomeScreenPreviewAllBadges() {
                 dDayDays = 3
             ),
             subscriptions = sampleSubs,
-            permissionWarning = false
+            permissionWarning = false,
+            exchangeRateInfoText = "1 USD = ₩1,326 · Dec 3"
         )
 
         HomeScreenContent(
             uiState = sampleUiState,
-            syncStatus = null,
-            onRunManualSync = {},
             onToggleCurrency = {},
+            onRefreshExchangeRate = {},
             onNavigateToAdd = {},
             onNavigateToDetail = {},
             onNavigateToInsights = {},

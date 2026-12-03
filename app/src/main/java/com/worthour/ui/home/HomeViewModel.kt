@@ -4,13 +4,10 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.worthour.R
 import com.worthour.data.AppDatabase
 import com.worthour.data.Currency
-import com.worthour.data.CurrencyConverter
 import com.worthour.data.ExchangeRateRepository
 import com.worthour.data.GetSubscriptionValueUseCase
-import com.worthour.data.PaymentCycle
 import com.worthour.data.SubscriptionCalculator
 import com.worthour.data.SubscriptionEntity
 import com.worthour.data.SubscriptionRepository
@@ -27,7 +24,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.round
 
 object HomePrefs {
@@ -78,6 +76,7 @@ data class HomeUiState(
     val subscriptions: List<HomeSubscriptionItem> = emptyList(),
     val permissionWarning: Boolean = false,
     val topApps: List<TopAppUsage> = emptyList(),
+    val exchangeRateInfoText: String? = null,
     val isLoading: Boolean = false
 )
 
@@ -102,9 +101,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _permissionWarning = MutableStateFlow(false)
     val permissionWarning: StateFlow<Boolean> = _permissionWarning.asStateFlow()
-
-    private val _syncStatus = MutableStateFlow<String?>(null)
-    val syncStatus: StateFlow<String?> = _syncStatus.asStateFlow()
 
     private val _currentDate = MutableStateFlow(LocalDate.now())
 
@@ -152,6 +148,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         HomePrefs.setDisplayCurrency(getApplication(), currency)
     }
 
+    fun refreshExchangeRate() {
+        viewModelScope.launch(Dispatchers.IO) {
+            ExchangeRateRepository(getApplication<Application>()).fetchUsdToKrwRate()
+        }
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
         combine(
             getSubscriptionValueUseCase.getAllSubscriptionValuesFlow(_currentDate),
@@ -162,10 +164,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             HomeDataTuple(subValueItems, permWarning, apps, today)
         },
         _displayCurrency,
-        ExchangeRateRepository(getApplication<Application>()).getSavedUsdToKrwRateFlow()
-    ) { dataTuple, selectedCurrency, rate ->
+        ExchangeRateRepository(getApplication<Application>()).getSavedExchangeRateInfoFlow()
+    ) { dataTuple, selectedCurrency, rateInfo ->
         val (subValueItems, permWarning, apps, today) = dataTuple
         val subs = subValueItems.map { it.subscription }
+        val rate = rateInfo?.rate
 
         val isToggleEnabled = (rate != null)
         val activeCurrency = if (isToggleEnabled) selectedCurrency else Currency.KRW
@@ -177,12 +180,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             targetCurrency = activeCurrency
         )
 
+        val rateInfoText = if (rateInfo != null) {
+            val rateFormatted = String.format(Locale.US, "₩%,d", round(rateInfo.rate).toInt())
+            val dateFormatted = try {
+                LocalDate.parse(rateInfo.date).format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
+            } catch (_: Exception) {
+                rateInfo.date
+            }
+            "1 USD = $rateFormatted · $dateFormatted"
+        } else null
+
         val activeCount = subs.size
 
-        // 2. Upcoming Payment (today or future) via SubscriptionCalculator
+        // Upcoming Payment (today or future) via SubscriptionCalculator
         val upcoming = SubscriptionCalculator.findUpcomingPayment(subs, today)
 
-        // 3. Subscription items sorted by nextPaymentDate
+        // Subscription items sorted by nextPaymentDate
         val sortedHomeItems = subValueItems
             .sortedBy { it.subscription.nextPaymentDate }
             .map { item ->
@@ -201,7 +214,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             upcomingPayment = upcoming,
             subscriptions = sortedHomeItems,
             permissionWarning = permWarning,
-            topApps = apps
+            topApps = apps,
+            exchangeRateInfoText = rateInfoText
         )
     }.stateIn(
         scope = viewModelScope,
@@ -222,20 +236,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     .take(5)
                 _topApps.value = sorted
             }
-        }
-    }
-
-    fun runManualSync() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val count = com.worthour.usage.UsageSyncManager.syncNow(getApplication())
-            val exchangeRateRepo = ExchangeRateRepository(getApplication<Application>())
-            val rate = exchangeRateRepo.getSavedUsdToKrwRate()
-            val message = if (rate != null) {
-                getApplication<Application>().getString(R.string.home_sync_result_message_with_rate, count, rate.toString())
-            } else {
-                getApplication<Application>().getString(R.string.home_sync_result_message, count)
-            }
-            _syncStatus.value = message
         }
     }
 }
