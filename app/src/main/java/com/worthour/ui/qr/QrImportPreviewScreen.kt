@@ -272,7 +272,7 @@ fun QrImportPreviewScreenContent(
 
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = String.format(Locale.US, "₩%,d", sub.price),
+                                    text = com.worthour.data.CurrencyConverter.formatPrice(sub.price, sub.currency),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isExactDuplicate) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface

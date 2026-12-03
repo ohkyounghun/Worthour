@@ -384,7 +384,7 @@ fun QrSharingScreenContent(
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Text(
-                                                text = String.format(Locale.US, "₩%,d", selection.shareable.price),
+                                                text = com.worthour.data.CurrencyConverter.formatPrice(selection.shareable.price, selection.shareable.currency),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

@@ -33,6 +33,7 @@ import androidx.glance.text.TextStyle
 import com.worthour.MainActivity
 import com.worthour.R
 import com.worthour.data.AppDatabase
+import com.worthour.data.ExchangeRateRepository
 import com.worthour.data.SubscriptionCalculator
 import com.worthour.data.SubscriptionRepository
 import com.worthour.ui.home.SubscriptionLogoMapper
@@ -51,14 +52,16 @@ class WorthourWidget : GlanceAppWidget() {
 
         val today = LocalDate.now()
         val monthName = today.format(DateTimeFormatter.ofPattern("MMMM", Locale.US)).uppercase(Locale.US)
-        val totalMonthlySpending = SubscriptionCalculator.calculateMonthlyTotal(subscriptions, today)
+        val exchangeRateRepo = ExchangeRateRepository(context)
+        val rate = exchangeRateRepo.getSavedUsdToKrwRate()
+        val totalMonthlySpendingText = SubscriptionCalculator.calculateMonthlyTotalText(subscriptions, today, rate)
         val upcoming = SubscriptionCalculator.findUpcomingPayment(subscriptions, today)
 
         provideContent {
             WidgetContent(
                 context = context,
                 monthName = monthName,
-                totalMonthlySpending = totalMonthlySpending,
+                totalMonthlySpendingText = totalMonthlySpendingText,
                 upcoming = upcoming
             )
         }
@@ -68,7 +71,7 @@ class WorthourWidget : GlanceAppWidget() {
     private fun WidgetContent(
         context: Context,
         monthName: String,
-        totalMonthlySpending: Int,
+        totalMonthlySpendingText: String,
         upcoming: UpcomingPaymentItem?
     ) {
         val backgroundColor = ColorProvider(day = Color.White, night = Color.White)
@@ -137,9 +140,9 @@ class WorthourWidget : GlanceAppWidget() {
                 )
 
                 Text(
-                    text = String.format(Locale.US, "₩%,d", totalMonthlySpending),
+                    text = totalMonthlySpendingText,
                     style = TextStyle(
-                        fontSize = 24.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = primaryTextColor
                     )

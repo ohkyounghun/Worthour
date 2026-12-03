@@ -2,6 +2,7 @@ package com.worthour.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.worthour.R
 import com.worthour.data.AnalysisType
+import com.worthour.data.Currency
 import com.worthour.data.PaymentCycle
 import com.worthour.data.SubscriptionEntity
 import com.worthour.ui.navigation.Screen
@@ -89,7 +92,6 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val syncStatus by viewModel.syncStatus.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -106,8 +108,8 @@ fun HomeScreen(
 
     HomeScreenContent(
         uiState = uiState,
-        syncStatus = syncStatus,
-        onRunManualSync = { viewModel.runManualSync() },
+        onToggleCurrency = { viewModel.onToggleDisplayCurrency(it) },
+        onRefreshExchangeRate = { viewModel.refreshExchangeRate() },
         onNavigateToAdd = onNavigateToAdd,
         onNavigateToDetail = onNavigateToDetail,
         onNavigateToInsights = onNavigateToInsights,
@@ -122,8 +124,8 @@ fun HomeScreen(
 @Composable
 fun HomeScreenContent(
     uiState: HomeUiState,
-    syncStatus: String?,
-    onRunManualSync: () -> Unit,
+    onToggleCurrency: (Currency) -> Unit,
+    onRefreshExchangeRate: () -> Unit,
     onNavigateToAdd: () -> Unit,
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToInsights: () -> Unit,
@@ -180,10 +182,45 @@ fun HomeScreenContent(
             // 1. Monthly Spending Hero Card
             item {
                 MonthlySpendingCard(
-                    totalSpending = uiState.totalMonthlySpending,
+                    totalSpendingText = uiState.totalMonthlySpendingText,
+                    selectedCurrency = uiState.selectedDisplayCurrency,
+                    isToggleEnabled = uiState.isCurrencyToggleEnabled,
+                    onToggleCurrency = onToggleCurrency,
                     activeCount = uiState.activeSubscriptionsCount,
                     currentMonthYear = currentMonthYear
                 )
+            }
+
+            // 1.5. Exchange Rate Info Row (below Monthly Spending Card)
+            if (uiState.exchangeRateInfoText != null) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = uiState.exchangeRateInfoText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        IconButton(
+                            onClick = onRefreshExchangeRate,
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Refresh Exchange Rate",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             // 2. Upcoming Payment Banner Card
@@ -200,34 +237,6 @@ fun HomeScreenContent(
             if (uiState.permissionWarning) {
                 item {
                     PermissionWarningBanner(onNavigateToPermission = onNavigateToPermission)
-                }
-            }
-
-            // 3.5. Manual Sync Test Button
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = WorthourSurface)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        androidx.compose.material3.Button(onClick = onRunManualSync) {
-                            Text(stringResource(id = R.string.home_test_sync_now_button))
-                        }
-                        if (syncStatus != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = syncStatus,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = WorthourPrimary
-                            )
-                        }
-                    }
                 }
             }
 
@@ -354,7 +363,10 @@ fun HomeTopAppBar(
 
 @Composable
 fun MonthlySpendingCard(
-    totalSpending: Int,
+    totalSpendingText: String,
+    selectedCurrency: Currency,
+    isToggleEnabled: Boolean,
+    onToggleCurrency: (Currency) -> Unit,
     activeCount: Int,
     currentMonthYear: String,
     modifier: Modifier = Modifier
@@ -378,24 +390,66 @@ fun MonthlySpendingCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(id = R.string.home_monthly_spending),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = currentMonthYear,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.75f),
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.home_monthly_spending),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = currentMonthYear,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                // Currency Toggle (KRW / USD)
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = if (isToggleEnabled) 0.2f else 0.1f))
+                        .padding(2.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selectedCurrency == Currency.KRW) Color.White else Color.Transparent)
+                            .clickable(enabled = isToggleEnabled) { onToggleCurrency(Currency.KRW) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "KRW",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selectedCurrency == Currency.KRW) WorthourPrimary else Color.White.copy(alpha = if (isToggleEnabled) 0.8f else 0.4f)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selectedCurrency == Currency.USD && isToggleEnabled) Color.White else Color.Transparent)
+                            .clickable(enabled = isToggleEnabled) { onToggleCurrency(Currency.USD) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "USD",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selectedCurrency == Currency.USD && isToggleEnabled) WorthourPrimary else Color.White.copy(alpha = if (isToggleEnabled) 0.8f else 0.4f)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = formatPrice(totalSpending),
+                text = totalSpendingText,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold
@@ -469,7 +523,7 @@ fun UpcomingPaymentCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${upcomingItem.subscription.name} · ${formatPrice(upcomingItem.subscription.price)}",
+                    text = "${upcomingItem.subscription.name} · ${formatPrice(upcomingItem.subscription.price, upcomingItem.subscription.currency)}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -536,16 +590,8 @@ fun SubscriptionItemCard(
             }
 
             Column(horizontalAlignment = Alignment.End) {
-                val priceResource = if (item.entity.cycle == PaymentCycle.YEARLY) {
-                    R.string.home_per_year
-                } else {
-                    R.string.home_per_month
-                }
                 Text(
-                    text = stringResource(
-                        id = priceResource,
-                        String.format(Locale.US, "%,d", item.entity.price)
-                    ),
+                    text = formatSubscriptionPrice(item.entity.price, item.entity.currency, item.entity.cycle),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -729,8 +775,12 @@ fun WorthourBottomNavigationBar(
     }
 }
 
-private fun formatPrice(price: Int): String {
-    return String.format(Locale.US, "₩%,d", price)
+private fun formatPrice(price: Int, currency: com.worthour.data.Currency = com.worthour.data.Currency.KRW): String {
+    return com.worthour.data.CurrencyConverter.formatPrice(price, currency)
+}
+
+private fun formatSubscriptionPrice(price: Int, currency: com.worthour.data.Currency, cycle: PaymentCycle): String {
+    return com.worthour.data.CurrencyConverter.formatPriceWithCycle(price, currency, cycle)
 }
 
 private fun formatDate(date: LocalDate): String {
@@ -822,13 +872,14 @@ fun HomeScreenPreviewAllBadges() {
                 dDayDays = 3
             ),
             subscriptions = sampleSubs,
-            permissionWarning = false
+            permissionWarning = false,
+            exchangeRateInfoText = "1 USD = ₩1,326 · Dec 3"
         )
 
         HomeScreenContent(
             uiState = sampleUiState,
-            syncStatus = null,
-            onRunManualSync = {},
+            onToggleCurrency = {},
+            onRefreshExchangeRate = {},
             onNavigateToAdd = {},
             onNavigateToDetail = {},
             onNavigateToInsights = {},
