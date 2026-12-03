@@ -113,6 +113,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         getSubscriptionValueUseCase = GetSubscriptionValueUseCase(subscriptionRepository, usageRepository, exchangeRateRepo)
 
         loadTodayTopApps()
+        checkAndFetchExchangeRateToday()
 
         viewModelScope.launch(Dispatchers.IO) {
             com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
@@ -125,6 +126,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 if (now != _currentDate.value) {
                     _currentDate.value = now
                     com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
+                    checkAndFetchExchangeRateToday()
                 }
                 delay(60_000L)
             }
@@ -137,6 +139,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             _currentDate.value = now
             viewModelScope.launch(Dispatchers.IO) {
                 com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
+            }
+        }
+        checkAndFetchExchangeRateToday()
+    }
+
+    private fun checkAndFetchExchangeRateToday() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val exchangeRateRepo = ExchangeRateRepository(getApplication<Application>())
+            val savedDateStr = exchangeRateRepo.getSavedDate()
+            val todayStr = LocalDate.now().toString()
+            if (savedDateStr != todayStr || exchangeRateRepo.getSavedUsdToKrwRate() == null) {
+                exchangeRateRepo.fetchUsdToKrwRate()
             }
         }
     }
