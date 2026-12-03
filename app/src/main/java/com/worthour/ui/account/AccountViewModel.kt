@@ -219,6 +219,8 @@ class AccountViewModel(
                                 PaymentNotificationScheduler.scheduleNotification(getApplication(), restoredEntity)
                             }
 
+                            com.worthour.widget.WorthourWidgetReceiver.updateWidgets(getApplication())
+
                             _uiState.value = _uiState.value.copy(
                                 isLoading = false,
                                 authMessage = AccountAuthMessage.RestoreSuccess

@@ -307,6 +307,8 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
                 val savedId = repository.saveSubscriptionWithApps(entity, state.linkedPackages)
                 val savedEntity = entity.copy(id = savedId)
 
+                com.worthour.widget.WorthourWidgetReceiver.updateWidgets(getApplication())
+
                 val hasNotificationPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     ContextCompat.checkSelfPermission(
                         getApplication(),

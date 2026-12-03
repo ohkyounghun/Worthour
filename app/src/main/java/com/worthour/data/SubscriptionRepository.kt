@@ -1,6 +1,8 @@
 package com.worthour.data
 
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 
 class SubscriptionRepository(private val subscriptionDao: SubscriptionDao) {
 
@@ -53,6 +55,24 @@ class SubscriptionRepository(private val subscriptionDao: SubscriptionDao) {
         subscriptionDao.updateSubscription(subscription)
     }
 
+    suspend fun updateSubscriptionDatesIfUnchanged(
+        id: Long,
+        expectedNextPaymentDate: java.time.LocalDate,
+        expectedFreeTrialEndDate: java.time.LocalDate?,
+        expectedCycle: PaymentCycle,
+        newNextPaymentDate: java.time.LocalDate,
+        newFreeTrialEndDate: java.time.LocalDate?
+    ): Int {
+        return subscriptionDao.updateSubscriptionDatesIfUnchanged(
+            id = id,
+            expectedNextPaymentDate = expectedNextPaymentDate,
+            expectedFreeTrialEndDate = expectedFreeTrialEndDate,
+            expectedCycle = expectedCycle,
+            newNextPaymentDate = newNextPaymentDate,
+            newFreeTrialEndDate = newFreeTrialEndDate
+        )
+    }
+
     suspend fun deleteSubscription(subscription: SubscriptionEntity) {
         subscriptionDao.deleteSubscription(subscription)
     }
@@ -63,5 +83,37 @@ class SubscriptionRepository(private val subscriptionDao: SubscriptionDao) {
 
     suspend fun deleteLinkedApps(subId: Long) {
         subscriptionDao.deleteLinkedApps(subId)
+    }
+
+    suspend fun importShareableSubscriptionsTransaction(
+        database: AppDatabase,
+        shareables: List<ShareableSubscription>,
+        today: java.time.LocalDate = java.time.LocalDate.now()
+    ): List<SubscriptionEntity> {
+        val newlySaved = mutableListOf<SubscriptionEntity>()
+
+        database.withTransaction {
+            for (shareable in shareables) {
+                val shareableEntity = shareable.toSubscriptionEntity(id = 0L)
+                val rolledEntity = SubscriptionRolloverHelper.rolloverIfNeeded(shareableEntity, today) ?: shareableEntity
+
+                val existingSubs = subscriptionDao.getAllSubscriptions().firstOrNull() ?: emptyList()
+                val exactDuplicate = existingSubs.firstOrNull { existing ->
+                    val rolledExisting = SubscriptionRolloverHelper.rolloverIfNeeded(existing, today) ?: existing
+                    rolledExisting.name.trim().equals(rolledEntity.name.trim(), ignoreCase = true) &&
+                    rolledExisting.price == rolledEntity.price &&
+                    rolledExisting.cycle == rolledEntity.cycle &&
+                    rolledExisting.nextPaymentDate == rolledEntity.nextPaymentDate &&
+                    rolledExisting.freeTrialEndDate == rolledEntity.freeTrialEndDate
+                }
+
+                if (exactDuplicate == null) {
+                    val savedId = saveSubscriptionWithApps(rolledEntity, shareable.linkedAppPackageNames)
+                    newlySaved.add(rolledEntity.copy(id = savedId))
+                }
+            }
+        }
+
+        return newlySaved
     }
 }

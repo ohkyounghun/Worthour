@@ -54,9 +54,9 @@ Example: a ₩17,000 monthly plan used for 2 hours over 30 measured days → **�
 | Value analysis | Cost per hour over the last 30 days, with a Good / OK / Low score |
 | Payment alerts | Before each payment. A free trial's end date counts as the first payment |
 | Review before renewal | Low-score services get a "review before you pay" note in the payment alert |
+| Android home screen widget | Shows the monthly equivalent total and the next payment without opening Worthour (#15) |
 
-**Cut from the proposal** to keep the scope right for a two-person team:
-the payment calendar (the Home screen already lists upcoming payments) and the home screen widget.
+The payment calendar remains outside the project scope. The Home screen lists upcoming payments.
 
 ## Screens
 
@@ -76,6 +76,8 @@ the payment calendar (the Home screen already lists upcoming payments) and the h
 | UsageStatsManager | App usage time per service | Device feature |
 | WorkManager | Daily usage sync, payment reminders | Android component |
 | Notification | Payment alerts with review note | Android component |
+| Jetpack Glance | Android launcher home screen widget | Jetpack library |
+| ZXing Core &amp; zxing-android-embedded | QR code generation and camera scanning (#28) | Library |
 | Room | Local database for subscriptions and usage | Jetpack library |
 | Firebase Authentication | User login | External service |
 | Cloud Firestore | External database for user data | External service |
@@ -125,5 +127,5 @@ the payment calendar (the Home screen already lists upcoming payments) and the h
 ## First Consultation and Next Steps
 
 - **External database and sign-in (#8).** The instructor recommended adding an external database for the final assessment and suggested sign-in as a starting point. We will decide how to connect remote storage to the app and which account data would benefit from being stored remotely. Account-based backup and restoration of subscription records is one option.
-- **Distinctive feature.** The instructor suggested adding one feature that stands out in the final demo. We will choose between a home-screen widget and sharing subscription details through QR generation and camera scanning.
+- **Distinctive features.** The instructor suggested a home screen widget or QR sharing with camera scanning. We added the widget in #15 and are developing QR sharing in #28.
 - **Technical stack and interview.** The instructor said the interview will prioritize the technologies listed in `AGENTS.md`. We will update it to reflect the technologies actually used and prepare to explain how each one works in Worthour.

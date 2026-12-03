@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 @Dao
 interface SubscriptionDao {
@@ -29,6 +30,24 @@ interface SubscriptionDao {
 
     @Query("SELECT * FROM subscriptions WHERE id = :id")
     fun getSubscriptionById(id: Long): Flow<SubscriptionEntity?>
+
+    @Query("""
+        UPDATE subscriptions
+        SET nextPaymentDate = :newNextPaymentDate,
+            freeTrialEndDate = :newFreeTrialEndDate
+        WHERE id = :id
+          AND nextPaymentDate = :expectedNextPaymentDate
+          AND ((freeTrialEndDate IS NULL AND :expectedFreeTrialEndDate IS NULL) OR freeTrialEndDate = :expectedFreeTrialEndDate)
+          AND cycle = :expectedCycle
+    """)
+    suspend fun updateSubscriptionDatesIfUnchanged(
+        id: Long,
+        expectedNextPaymentDate: LocalDate,
+        expectedFreeTrialEndDate: LocalDate?,
+        expectedCycle: PaymentCycle,
+        newNextPaymentDate: LocalDate,
+        newFreeTrialEndDate: LocalDate?
+    ): Int
 
     @Query("DELETE FROM subscriptions WHERE id = :id")
     suspend fun deleteSubscriptionById(id: Long)

@@ -16,6 +16,8 @@ using real app usage time (cost per hour). See `README.md` for features and scre
 | Use | Library |
 |-----|---------|
 | UI | Jetpack Compose + Material 3, Navigation Compose |
+| Android home screen widget (#15) | Jetpack Glance |
+| QR code generation and camera scanning (#28) | ZXing Core + zxing-android-embedded |
 | Local database | Room |
 | Usage time | `UsageStatsManager` |
 | Background work and alerts | WorkManager + `NotificationCompat` |
@@ -37,7 +39,7 @@ com.worthour
 
 ## Rules
 
-- Use Jetpack Compose and Material 3 only. Do not create XML layouts or Fragments.
+- Use Jetpack Compose and Material 3 for in-app screens. Do not create XML layouts or Fragments for those screens. Use Jetpack Glance for launcher widgets and XML for their provider metadata.
 - Do not add libraries outside the tech stack above. Draw charts with Compose instead of a chart library.
 - UI state lives in a ViewModel and is exposed as `StateFlow`. Composables do not access Room or system services directly.
 - Screens read data through a repository, never through a DAO directly.

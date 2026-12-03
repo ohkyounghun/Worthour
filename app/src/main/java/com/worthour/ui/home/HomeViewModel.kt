@@ -11,6 +11,7 @@ import com.worthour.data.CurrencyConverter
 import com.worthour.data.ExchangeRateRepository
 import com.worthour.data.GetSubscriptionValueUseCase
 import com.worthour.data.PaymentCycle
+import com.worthour.data.SubscriptionCalculator
 import com.worthour.data.SubscriptionEntity
 import com.worthour.data.SubscriptionRepository
 import com.worthour.data.SubscriptionValueItem
@@ -117,12 +118,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
         loadTodayTopApps()
 
+        viewModelScope.launch(Dispatchers.IO) {
+            com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
+        }
+
         // Periodic check for date change (midnight passing while app is open)
         viewModelScope.launch(Dispatchers.IO) {
             while (true) {
                 val now = LocalDate.now()
                 if (now != _currentDate.value) {
                     _currentDate.value = now
+                    com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
                 }
                 delay(60_000L)
             }
@@ -133,6 +139,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val now = LocalDate.now()
         if (now != _currentDate.value) {
             _currentDate.value = now
+            viewModelScope.launch(Dispatchers.IO) {
+                com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(getApplication())
+            }
         }
     }
 
@@ -158,80 +167,33 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val (subValueItems, permWarning, apps, today) = dataTuple
         val subs = subValueItems.map { it.subscription }
 
-        // 1. Monthly Equivalent Total calculation
-        // Exclude subs where free trial is ongoing (today is before freeTrialEndDate)
-        val activeForSpending = subs.filter { sub ->
-            val trialEnd = sub.freeTrialEndDate
-            trialEnd == null || !today.isBefore(trialEnd)
-        }
-
         val isToggleEnabled = (rate != null)
         val activeCurrency = if (isToggleEnabled) selectedCurrency else Currency.KRW
 
-        val spendingText = if (isToggleEnabled && rate != null) {
-            if (activeCurrency == Currency.KRW) {
-                val krwTotal = activeForSpending.sumOf { sub ->
-                    CurrencyConverter.toMonthlyPrice(
-                        price = sub.price,
-                        fromCurrency = sub.currency,
-                        targetCurrency = Currency.KRW,
-                        cycle = sub.cycle,
-                        usdToKrwRate = rate
-                    ) ?: 0.0
-                }
-                String.format(java.util.Locale.US, "₩%,d", round(krwTotal).toInt())
-            } else {
-                val usdTotal = activeForSpending.sumOf { sub ->
-                    CurrencyConverter.toMonthlyPrice(
-                        price = sub.price,
-                        fromCurrency = sub.currency,
-                        targetCurrency = Currency.USD,
-                        cycle = sub.cycle,
-                        usdToKrwRate = rate
-                    ) ?: 0.0
-                }
-                String.format(java.util.Locale.US, "$%.2f", usdTotal)
+        val spendingText = if (isToggleEnabled && rate != null && activeCurrency == Currency.USD) {
+            val activeForSpending = subs.filter { sub ->
+                val trialEnd = sub.freeTrialEndDate
+                trialEnd == null || !today.isBefore(trialEnd)
             }
+            val usdTotal = activeForSpending.sumOf { sub ->
+                CurrencyConverter.toMonthlyPrice(
+                    price = sub.price,
+                    fromCurrency = sub.currency,
+                    targetCurrency = Currency.USD,
+                    cycle = sub.cycle,
+                    usdToKrwRate = rate
+                ) ?: 0.0
+            }
+            String.format(java.util.Locale.US, "$%.2f", usdTotal)
         } else {
-            var krwTotal = 0.0
-            var usdTotal = 0.0
-            for (sub in activeForSpending) {
-                if (sub.currency == Currency.USD) {
-                    val monthlyUsd = CurrencyConverter.toMonthlyPrice(
-                        price = sub.price,
-                        fromCurrency = Currency.USD,
-                        targetCurrency = Currency.USD,
-                        cycle = sub.cycle,
-                        usdToKrwRate = null
-                    ) ?: 0.0
-                    usdTotal += monthlyUsd
-                } else {
-                    val monthlyKrw = CurrencyConverter.toMonthlyPrice(
-                        price = sub.price,
-                        fromCurrency = Currency.KRW,
-                        targetCurrency = Currency.KRW,
-                        cycle = sub.cycle,
-                        usdToKrwRate = null
-                    ) ?: 0.0
-                    krwTotal += monthlyKrw
-                }
-            }
-            when {
-                usdTotal > 0.0 && krwTotal > 0.0 -> String.format(java.util.Locale.US, "₩%,d + $%.2f", round(krwTotal).toInt(), usdTotal)
-                usdTotal > 0.0 -> String.format(java.util.Locale.US, "$%.2f", usdTotal)
-                else -> String.format(java.util.Locale.US, "₩%,d", round(krwTotal).toInt())
-            }
+            val krwTotal = SubscriptionCalculator.calculateMonthlyTotal(subs, today, rate)
+            String.format(java.util.Locale.US, "₩%,d", krwTotal)
         }
 
         val activeCount = subs.size
 
-        // 2. Upcoming Payment (today or future), sorted by nextPaymentDate ascending
-        val upcoming = subs.filter { !it.nextPaymentDate.isBefore(today) }
-            .minByOrNull { it.nextPaymentDate }
-            ?.let { sub ->
-                val days = ChronoUnit.DAYS.between(today, sub.nextPaymentDate)
-                UpcomingPaymentItem(sub, days)
-            }
+        // 2. Upcoming Payment (today or future) via SubscriptionCalculator
+        val upcoming = SubscriptionCalculator.findUpcomingPayment(subs, today)
 
         // 3. Subscription items sorted by nextPaymentDate
         val sortedHomeItems = subValueItems
@@ -244,6 +206,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
 
         HomeUiState(
+            totalMonthlySpending = SubscriptionCalculator.calculateMonthlyTotal(subs, today, rate),
             totalMonthlySpendingText = spendingText,
             selectedDisplayCurrency = activeCurrency,
             isCurrencyToggleEnabled = isToggleEnabled,
@@ -254,10 +217,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             topApps = apps
         )
     }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = HomeUiState(isLoading = true)
-    ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = HomeUiState(isLoading = true)

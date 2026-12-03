@@ -124,6 +124,7 @@ class SubscriptionDetailViewModel(application: Application) : AndroidViewModel(a
             try {
                 // Delete from DB FIRST
                 subscriptionRepository.deleteSubscriptionById(subscriptionId)
+                com.worthour.widget.WorthourWidgetReceiver.updateWidgets(getApplication())
                 // AFTER DB deletion succeeds, cancel notification reservation
                 PaymentNotificationScheduler.cancelNotification(getApplication(), subscriptionId)
                 _isDeleted.value = true
