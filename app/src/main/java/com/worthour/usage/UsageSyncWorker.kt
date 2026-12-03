@@ -19,11 +19,7 @@ class UsageSyncWorker(
         }
 
         // Fetch exchange rate (runs even if usage stats permission is disabled)
-        try {
-            ExchangeRateRepository(applicationContext).fetchUsdToKrwRate()
-        } catch (e: Exception) {
-            // Do not fail worker if exchange rate fetch fails
-        }
+        ExchangeRateRepository(applicationContext).fetchUsdToKrwRate()
 
         val permissionChecker = UsagePermissionChecker(applicationContext)
         if (!permissionChecker.hasUsageStatsPermission()) {

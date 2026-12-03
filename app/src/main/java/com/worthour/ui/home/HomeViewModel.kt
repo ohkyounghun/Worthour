@@ -147,11 +147,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private fun checkAndFetchExchangeRateToday() {
         viewModelScope.launch(Dispatchers.IO) {
             val exchangeRateRepo = ExchangeRateRepository(getApplication<Application>())
-            val savedDateStr = exchangeRateRepo.getSavedDate()
-            val todayStr = LocalDate.now().toString()
-            if (savedDateStr != todayStr || exchangeRateRepo.getSavedUsdToKrwRate() == null) {
-                exchangeRateRepo.fetchUsdToKrwRate()
-            }
+            exchangeRateRepo.fetchUsdToKrwRate(force = false)
         }
     }
 
@@ -164,7 +160,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshExchangeRate() {
         viewModelScope.launch(Dispatchers.IO) {
-            ExchangeRateRepository(getApplication<Application>()).fetchUsdToKrwRate()
+            ExchangeRateRepository(getApplication<Application>()).fetchUsdToKrwRate(force = true)
         }
     }
 
