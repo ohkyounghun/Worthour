@@ -165,4 +165,37 @@
     <string name="widget_name">Worthour Widget</string>
     <string name="widget_description">View your monthly subscription spending and upcoming payments.</string>
     <string name="widget_no_upcoming">No upcoming payment</string>
+
+    <!-- QR Sharing Strings -->
+    <string name="home_top_bar_qr">Share Subscriptions via QR</string>
+    <string name="qr_sharing_title">Share via QR</string>
+    <string name="qr_show_title">Show my QR code</string>
+    <string name="qr_show_subtitle">Generate a QR code to share your subscriptions with others.</string>
+    <string name="qr_scan_title">Scan a QR code</string>
+    <string name="qr_scan_subtitle">Scan a QR code to import subscriptions from another device.</string>
+    <string name="qr_scan_notice">Review subscriptions before adding them.</string>
+    <string name="qr_coming_soon">Coming Soon</string>
+    <string name="qr_display_title">My Subscription QR Code</string>
+    <string name="qr_display_subtitle">Scan this QR code from another device to share selected subscriptions.</string>
+    <string name="qr_bytes_info">%1$d / %2$d bytes (UTF-8)</string>
+    <string name="qr_select_title">Select Subscriptions to Share</string>
+    <string name="qr_size_exceeded_warning">QR payload exceeds 2,000 bytes. Please uncheck some subscriptions so camera lenses can read the QR code easily.</string>
+    <string name="qr_no_selection_warning">Please select at least 1 subscription to generate a QR code.</string>
+    <string name="qr_btn_generate">Generate QR Code</string>
+    <string name="qr_btn_select_all">Select All</string>
+    <string name="qr_btn_deselect_all">Deselect All</string>
+    <string name="qr_empty_subscriptions">No subscriptions added yet. Please add a subscription first.</string>
+
+    <!-- QR Scanner & Import Strings -->
+    <string name="qr_import_title">Review Subscriptions</string>
+    <string name="qr_import_subtitle">Scanned %1$d subscription(s). Review details below before adding.</string>
+    <string name="qr_import_btn">Import Subscriptions (Coming Soon)</string>
+    <string name="qr_import_btn_format">Import Selected (%1$d)</string>
+    <string name="qr_import_badge_exact_duplicate">Already imported</string>
+    <string name="qr_import_badge_same_name">Same name exists</string>
+    <string name="qr_import_success_msg">Successfully imported %1$d subscription(s)!</string>
+    <string name="qr_scanner_prompt">Scan a Worthour QR code</string>
+    <string name="qr_error_invalid_prefix">Invalid QR code. Please scan a valid Worthour QR code.</string>
+    <string name="qr_error_corrupted_json">Failed to parse subscription data. The QR code may be damaged or invalid.</string>
+    <string name="qr_camera_permission_denied">Camera permission is required to scan QR codes. Please enable Camera permission in Settings.</string>
 </resources>

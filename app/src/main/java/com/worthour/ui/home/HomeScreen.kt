@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -83,6 +84,7 @@ fun HomeScreen(
     onNavigateToNotifications: () -> Unit,
     onNavigateToPermission: () -> Unit,
     onNavigateToAccount: () -> Unit,
+    onNavigateToQrSharing: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel()
 ) {
@@ -112,6 +114,7 @@ fun HomeScreen(
         onNavigateToNotifications = onNavigateToNotifications,
         onNavigateToPermission = onNavigateToPermission,
         onNavigateToAccount = onNavigateToAccount,
+        onNavigateToQrSharing = onNavigateToQrSharing,
         modifier = modifier
     )
 }
@@ -127,6 +130,7 @@ fun HomeScreenContent(
     onNavigateToNotifications: () -> Unit,
     onNavigateToPermission: () -> Unit,
     onNavigateToAccount: () -> Unit,
+    onNavigateToQrSharing: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val currentMonthYear = remember {
@@ -137,7 +141,8 @@ fun HomeScreenContent(
         topBar = {
             HomeTopAppBar(
                 onNavigateToNotifications = onNavigateToNotifications,
-                onNavigateToAccount = onNavigateToAccount
+                onNavigateToAccount = onNavigateToAccount,
+                onNavigateToQrSharing = onNavigateToQrSharing
             )
         },
         bottomBar = {
@@ -286,6 +291,7 @@ fun HomeScreenContent(
 fun HomeTopAppBar(
     onNavigateToNotifications: () -> Unit,
     onNavigateToAccount: () -> Unit,
+    onNavigateToQrSharing: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     TopAppBar(
@@ -317,6 +323,13 @@ fun HomeTopAppBar(
             }
         },
         actions = {
+            IconButton(onClick = onNavigateToQrSharing) {
+                Icon(
+                    imageVector = Icons.Default.QrCodeScanner,
+                    contentDescription = stringResource(id = R.string.home_top_bar_qr),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
             IconButton(onClick = onNavigateToNotifications) {
                 Icon(
                     imageVector = Icons.Default.Notifications,

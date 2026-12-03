@@ -56,6 +56,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.zxing.core)
+    implementation(libs.zxing.embedded)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
