@@ -80,6 +80,8 @@ object UsageSyncManager {
      * Performs initial 7-day usage sync if it hasn't been done yet and permission is granted.
      */
     suspend fun syncInitialLast7DaysIfNeeded(context: Context) {
+        ExchangeRateRepository(context).fetchUsdToKrwRate()
+
         val permissionChecker = UsagePermissionChecker(context)
         if (!permissionChecker.hasUsageStatsPermission()) {
             return

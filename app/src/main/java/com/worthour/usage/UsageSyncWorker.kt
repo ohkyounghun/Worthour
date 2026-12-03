@@ -3,6 +3,7 @@ package com.worthour.usage
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.worthour.data.ExchangeRateRepository
 
 class UsageSyncWorker(
     appContext: Context,
@@ -15,6 +16,13 @@ class UsageSyncWorker(
             com.worthour.data.SubscriptionRolloverManager.processAllSubscriptionsRollover(applicationContext)
         } catch (e: Exception) {
             // Do not fail worker if rollover encounters an issue
+        }
+
+        // Fetch exchange rate (runs even if usage stats permission is disabled)
+        try {
+            ExchangeRateRepository(applicationContext).fetchUsdToKrwRate()
+        } catch (e: Exception) {
+            // Do not fail worker if exchange rate fetch fails
         }
 
         val permissionChecker = UsagePermissionChecker(applicationContext)

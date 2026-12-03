@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import java.time.LocalDate
 
 data class ExchangeRateInfo(
     val rate: Double,
@@ -15,17 +16,23 @@ data class ExchangeRateInfo(
 
 class ExchangeRateRepository(
     private val sharedPreferences: SharedPreferences,
-    private val frankfurterService: FrankfurterService = RetrofitClient.frankfurterService
+    private val frankfurterService: FrankfurterService = RetrofitClient.frankfurterService,
+    private val context: Context? = null
 ) {
     constructor(
         context: Context,
         frankfurterService: FrankfurterService = RetrofitClient.frankfurterService
     ) : this(
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
-        frankfurterService
+        frankfurterService,
+        context.applicationContext
     )
 
-    suspend fun fetchUsdToKrwRate(): Boolean {
+    suspend fun fetchUsdToKrwRate(force: Boolean = false): Boolean {
+        if (!force && hasFetchedRateToday()) {
+            return true
+        }
+
         return try {
             val response = frankfurterService.getUsdToKrwRate()
             saveExchangeRate(response.rate, response.date)
@@ -34,6 +41,12 @@ class ExchangeRateRepository(
             if (e is CancellationException) throw e
             false
         }
+    }
+
+    fun hasFetchedRateToday(): Boolean {
+        val lastFetchedLocalDate = sharedPreferences.getString(KEY_LAST_FETCHED_LOCAL_DATE, null)
+        val todayLocalDate = LocalDate.now().toString()
+        return lastFetchedLocalDate == todayLocalDate && getSavedUsdToKrwRate() != null
     }
 
     fun getSavedUsdToKrwRate(): Double? {
@@ -80,9 +93,14 @@ class ExchangeRateRepository(
     }
 
     fun saveExchangeRate(rate: Double, date: String) {
+        val todayLocalDate = LocalDate.now().toString()
         sharedPreferences.edit {
             putString(KEY_RATE, rate.toString())
             putString(KEY_DATE, date)
+            putString(KEY_LAST_FETCHED_LOCAL_DATE, todayLocalDate)
+        }
+        context?.let {
+            com.worthour.widget.WorthourWidgetReceiver.updateWidgets(it)
         }
     }
 
@@ -90,5 +108,6 @@ class ExchangeRateRepository(
         const val PREFS_NAME = "worthour_exchange_rate_prefs"
         const val KEY_RATE = "usd_to_krw_rate"
         const val KEY_DATE = "usd_to_krw_date"
+        const val KEY_LAST_FETCHED_LOCAL_DATE = "usd_to_krw_last_fetched_local_date"
     }
 }

@@ -5,9 +5,9 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.worthour.R
 import com.worthour.data.AppDatabase
+import com.worthour.data.CurrencyConverter
 import com.worthour.data.SubscriptionRepository
 import kotlinx.coroutines.flow.firstOrNull
-import java.util.Locale
 
 class PaymentNotificationWorker(
     appContext: Context,
@@ -49,7 +49,7 @@ class PaymentNotificationWorker(
             applicationContext.getString(R.string.notification_payment_title, subscription.name)
         }
 
-        val formattedPrice = String.format(Locale.US, "%,d", subscription.price)
+        val formattedPrice = CurrencyConverter.formatPrice(subscription.price, subscription.currency)
         val formattedDate = (subscription.freeTrialEndDate ?: subscription.nextPaymentDate).toString()
 
         val bodyText = if (isTrial) {

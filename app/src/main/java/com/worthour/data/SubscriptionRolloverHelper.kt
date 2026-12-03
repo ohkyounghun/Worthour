@@ -32,7 +32,7 @@ object SubscriptionRolloverHelper {
             updated = true
             while (nextPay.isBefore(today)) {
                 nextPay = when (subscription.cycle) {
-                    PaymentCycle.MONTHLY -> nextPay.plusDays(30)
+                    PaymentCycle.MONTHLY -> nextPay.plusMonths(1)
                     PaymentCycle.YEARLY -> nextPay.plusYears(1)
                 }
             }
