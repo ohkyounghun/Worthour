@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -84,7 +83,6 @@ fun HomeScreen(
     onNavigateToAdd: () -> Unit,
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToInsights: () -> Unit,
-    onNavigateToNotifications: () -> Unit,
     onNavigateToPermission: () -> Unit,
     onNavigateToAccount: () -> Unit,
     onNavigateToQrSharing: () -> Unit = {},
@@ -113,7 +111,6 @@ fun HomeScreen(
         onNavigateToAdd = onNavigateToAdd,
         onNavigateToDetail = onNavigateToDetail,
         onNavigateToInsights = onNavigateToInsights,
-        onNavigateToNotifications = onNavigateToNotifications,
         onNavigateToPermission = onNavigateToPermission,
         onNavigateToAccount = onNavigateToAccount,
         onNavigateToQrSharing = onNavigateToQrSharing,
@@ -129,7 +126,6 @@ fun HomeScreenContent(
     onNavigateToAdd: () -> Unit,
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToInsights: () -> Unit,
-    onNavigateToNotifications: () -> Unit,
     onNavigateToPermission: () -> Unit,
     onNavigateToAccount: () -> Unit,
     onNavigateToQrSharing: () -> Unit = {},
@@ -142,7 +138,6 @@ fun HomeScreenContent(
     Scaffold(
         topBar = {
             HomeTopAppBar(
-                onNavigateToNotifications = onNavigateToNotifications,
                 onNavigateToAccount = onNavigateToAccount,
                 onNavigateToQrSharing = onNavigateToQrSharing
             )
@@ -298,7 +293,6 @@ fun HomeScreenContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeTopAppBar(
-    onNavigateToNotifications: () -> Unit,
     onNavigateToAccount: () -> Unit,
     onNavigateToQrSharing: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -336,13 +330,6 @@ fun HomeTopAppBar(
                 Icon(
                     imageVector = Icons.Default.QrCodeScanner,
                     contentDescription = stringResource(id = R.string.home_top_bar_qr),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            IconButton(onClick = onNavigateToNotifications) {
-                Icon(
-                    imageVector = Icons.Default.Notifications,
-                    contentDescription = "Notifications",
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -883,7 +870,6 @@ fun HomeScreenPreviewAllBadges() {
             onNavigateToAdd = {},
             onNavigateToDetail = {},
             onNavigateToInsights = {},
-            onNavigateToNotifications = {},
             onNavigateToPermission = {},
             onNavigateToAccount = {}
         )
