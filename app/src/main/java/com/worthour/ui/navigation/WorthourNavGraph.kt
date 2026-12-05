@@ -59,7 +59,6 @@ fun WorthourNavGraph(
                 onNavigateToAdd = { navController.navigate(Screen.ADD_SUBSCRIPTION) },
                 onNavigateToDetail = { id -> navController.navigate(Screen.detailRoute(id)) },
                 onNavigateToInsights = { navController.navigate(Screen.INSIGHTS) },
-                onNavigateToNotifications = { navController.navigate(Screen.NOTIFICATIONS) },
                 onNavigateToPermission = { navController.navigate(Screen.PERMISSION) },
                 onNavigateToAccount = { navController.navigate(Screen.ACCOUNT) },
                 onNavigateToQrSharing = { navController.navigate(Screen.QR_SHARING) }
