@@ -2,6 +2,9 @@ package com.worthour.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,7 +41,6 @@ import com.worthour.data.SubscriptionCalculator
 import com.worthour.data.SubscriptionRepository
 import com.worthour.ui.home.SubscriptionLogoMapper
 import com.worthour.ui.home.UpcomingPaymentItem
-import kotlinx.coroutines.flow.firstOrNull
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -48,16 +50,18 @@ class WorthourWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val database = AppDatabase.getDatabase(context)
         val repository = SubscriptionRepository(database.subscriptionDao())
-        val subscriptions = repository.getAllSubscriptions().firstOrNull() ?: emptyList()
-
-        val today = LocalDate.now()
-        val monthName = today.format(DateTimeFormatter.ofPattern("MMMM", Locale.US)).uppercase(Locale.US)
         val exchangeRateRepo = ExchangeRateRepository(context)
-        val rate = exchangeRateRepo.getSavedUsdToKrwRate()
-        val totalMonthlySpendingText = SubscriptionCalculator.calculateMonthlyTotalText(subscriptions, today, rate)
-        val upcoming = SubscriptionCalculator.findUpcomingPayment(subscriptions, today)
 
         provideContent {
+            val subscriptions by repository.getAllSubscriptions().collectAsState(initial = emptyList())
+            val today = LocalDate.now()
+            val monthName = remember(today) {
+                today.format(DateTimeFormatter.ofPattern("MMMM", Locale.US)).uppercase(Locale.US)
+            }
+            val rate = exchangeRateRepo.getSavedUsdToKrwRate()
+            val totalMonthlySpendingText = SubscriptionCalculator.calculateMonthlyTotalText(subscriptions, today, rate)
+            val upcoming = SubscriptionCalculator.findUpcomingPayment(subscriptions, today)
+
             WidgetContent(
                 context = context,
                 monthName = monthName,
