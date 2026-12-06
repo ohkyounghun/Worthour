@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "585270465900",
+    "project_id": "worthour-ce00d",
+    "storage_bucket": "worthour-ce00d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585270465900:android:1c03d0a1015388570e8f49",
+        "android_client_info": {
+          "package_name": "com.worthour"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCiVDONXJnZyL-3DQ4GSwGSDRVFnzcbJP0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

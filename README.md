@@ -94,11 +94,12 @@ The payment calendar remains outside the project scope. The Home screen lists up
 ## Build and run
 
 1. Open the project in Android Studio (minSdk 26).
-2. Put a Firebase config file at `app/google-services.json`. It is not in the repository (listed in `.gitignore`), and the build fails without it. Create an Android app with package `com.worthour` in a Firebase project with Email/Password sign-in and Cloud Firestore enabled, and download its `google-services.json`.
-3. Run the `app` configuration on an emulator or a phone.
-4. In the app, open the Usage Permission screen and turn on usage access for Worthour, so usage time can be measured.
+2. Run the `app` configuration on an emulator or a phone.
+3. In the app, open the Usage Permission screen and turn on usage access for Worthour, so usage time can be measured.
 
 Unit tests: `./gradlew :app:testDebugUnitTest`
+
+The Firebase config (`app/google-services.json`) is included so the project builds as cloned. It is not a secret: access to user data is limited by Firestore security rules (each user can read and write only `users/{uid}`).
 
 ## Schedule
 
