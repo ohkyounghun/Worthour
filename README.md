@@ -55,6 +55,10 @@ Example: a ₩17,000 monthly plan used for 2 hours over 30 measured days → **�
 | Payment alerts | Before each payment. A free trial's end date counts as the first payment |
 | Review before renewal | Low-score services get a "review before you pay" note in the payment alert |
 | Android home screen widget | Shows the monthly equivalent total and the next payment without opening Worthour (#15) |
+| QR sharing | Share subscriptions as a QR code and import them by scanning it with the camera (#28) |
+| Sign-in and backup | Email/password sign-in with Firebase, back up the subscription list to Firestore and restore it on another device (#27) |
+| USD subscriptions | Save subscriptions paid in dollars, convert them to KRW with the daily exchange rate, and switch the monthly total between ₩ and $ (#40) |
+| Billing date rollover | Moves each subscription to its next billing date after a payment date passes (#4) |
 
 The payment calendar remains outside the project scope. The Home screen lists upcoming payments.
 
@@ -68,6 +72,8 @@ The payment calendar remains outside the project scope. The Home screen lists up
 | 04 | Subscription Detail | Cost per hour, daily usage list, edit or delete |
 | 05 | Insights | One cost-per-hour bar chart, sorted so the least-worth services come first |
 | 06 | Alerts | Payment alert (free trials included) with a review note for low-score services |
+| 07 | Account | Sign up, sign in and out, back up and restore subscriptions |
+| 08 | QR Sharing / Import | Show a QR code for selected subscriptions, scan one and preview before importing |
 
 ## Tech stack
 
@@ -81,8 +87,18 @@ The payment calendar remains outside the project scope. The Home screen lists up
 | Room | Local database for subscriptions and usage | Jetpack library |
 | Firebase Authentication | User login | External service |
 | Cloud Firestore | External database for user data | External service |
+| Retrofit + converter-gson | USD → KRW exchange rate from the Frankfurter API (`api.frankfurter.dev`) | Library / External API |
 
 > **External database: Firebase.** Based on feedback, we connect Firebase for login and remote data storage. See [#8](https://github.com/ohkyounghun/Worthour/issues/8).
+
+## Build and run
+
+1. Open the project in Android Studio (minSdk 26).
+2. Put a Firebase config file at `app/google-services.json`. It is not in the repository (listed in `.gitignore`), and the build fails without it. Create an Android app with package `com.worthour` in a Firebase project with Email/Password sign-in and Cloud Firestore enabled, and download its `google-services.json`.
+3. Run the `app` configuration on an emulator or a phone.
+4. In the app, open the Usage Permission screen and turn on usage access for Worthour, so usage time can be measured.
+
+Unit tests: `./gradlew :app:testDebugUnitTest`
 
 ## Schedule
 
@@ -112,20 +128,24 @@ The payment calendar remains outside the project scope. The Home screen lists up
 - Insights screen with chart
 - Review note in payment alerts
 - Sign-in and backup (#27)
+- Exchange rate API and USD subscriptions (#40)
 
 **이찬행: subscription & payment management**
 - Figma design, app theme and navigation
 - Add, edit, presets and analysis method
 - Home screen and Subscription Detail screen
 - Payment alerts (free trials included)
+- Billing date rollover
+- Android home screen widget (#15)
 - QR sharing (#28)
+- Final presentation and demo video
 
 **Together (week 1):** data model, Room database, screen skeleton and notification helper.
 
-> Roles were rebalanced after the scope cut. Proposal under discussion: [#19](https://github.com/ohkyounghun/Worthour/issues/19).
+> Roles were rebalanced after the scope cut ([#19](https://github.com/ohkyounghun/Worthour/issues/19)).
 
-## First Consultation and Next Steps
+## First Consultation Feedback and What We Did
 
-- **External database and sign-in (#8).** The instructor recommended adding an external database for the final assessment and suggested sign-in as a starting point. We will decide how to connect remote storage to the app and which account data would benefit from being stored remotely. Account-based backup and restoration of subscription records is one option.
-- **Distinctive features.** The instructor suggested a home screen widget or QR sharing with camera scanning. We added the widget in #15 and are developing QR sharing in #28.
-- **Technical stack and interview.** The instructor said the interview will prioritize the technologies listed in `AGENTS.md`. We will update it to reflect the technologies actually used and prepare to explain how each one works in Worthour.
+- **External database and sign-in (#8).** The instructor recommended adding an external database for the final assessment and suggested sign-in as a starting point. We chose Firebase and added email/password sign-in with backup and restore of the subscription list to Cloud Firestore (#27).
+- **Distinctive features.** The instructor suggested a home screen widget or QR sharing with camera scanning. We added the widget in #15 and QR sharing in #28.
+- **Technical stack and interview.** The instructor said the interview will prioritize the technologies listed in `AGENTS.md`. We simplified the stack in `AGENTS.md` to the technologies we actually use, and this README lists the same ones.
